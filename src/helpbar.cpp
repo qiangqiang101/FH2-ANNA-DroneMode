@@ -7,7 +7,8 @@
 //
 // The buttons are the game's own pictures (gameicons.cpp, from the game's files), drawn 32 high
 // as the bar does, their shadow the same picture in the shadow's colour; without them, shapes
-// like them.
+// like them. While a keyboard mod says the keyboard's in use (dronemode.h's DroneModeHelpKeys),
+// its keys' pictures are drawn instead, as high and as wide as they are, and a mouse for the mouse.
 //
 // The game's UI is hidden while the drone flies (it's all drawn or none of it), so the bar isn't
 // the game's: it's a window of its own, over the game's and passing everything through to it (as
@@ -65,6 +66,8 @@ const Item kItems[] = {
     {{Glyph::View}, 1, "Hide UI"},
     {{Glyph::B}, 1, "Exit"},
 };
+constexpr int kItemCount = sizeof kItems / sizeof kItems[0];
+static_assert(kItemCount == DRONEMODE_HELP_COUNT, "the items are dronemode.h's DRONEMODE_HELP_*");
 
 constexpr float kLeft = 74, kBottom = 60, kIcon = 32, kIconGap = 6, kItemGap = 24, kText = 22, kShadow = 3, kShade = 220;
 constexpr float kWindow = 560;   // the window's height: the button help, and the radio above it
@@ -102,6 +105,7 @@ void load_icons() {
 }
 
 std::atomic<bool> g_shown{false};    // the drone's flying
+std::atomic<const DroneModeHelpKeys*> g_keys{nullptr};   // a keyboard mod's keys (dronemode.h)
 std::atomic<bool> g_help{false};     // and the button help's on
 
 constexpr DWORD kRadioMs = 4000, kRadioIn = 500, kRadioOut = 300;
@@ -258,6 +262,59 @@ struct Words {
     bool bold;
 };
 
+// A keyboard mod's picture: its width at `d` high.
+float picture_width(const DroneModePicture& p, float d) {
+    if (p.kind == DRONEMODE_PICTURE_KEY) return p.height > 0 ? d * p.width / p.height : d;
+    return d * 0.7f;   // a mouse
+}
+
+// A keyboard mod's picture at (x, y), `d` high; `shadow`: only its shape, in the shadow's colour.
+void picture(Graphics& g, const DroneModePicture& p, float x, float y, float d, bool shadow) {
+    if (p.kind == DRONEMODE_PICTURE_KEY) {
+        if (!p.pixels || p.width <= 0 || p.height <= 0) return;
+        Bitmap bmp(p.width, p.height, p.width * 4, PixelFormat32bppPARGB, reinterpret_cast<BYTE*>(const_cast<uint32_t*>(p.pixels)));
+        ImageAttributes tint;
+        if (shadow) {
+            ColorMatrix m = {{{0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, {0, 0, 0, kShadowColor.GetA() / 255.0f, 0}, {0, 0, 0, 0, 1}}};
+            tint.SetColorMatrix(&m);
+        }
+        g.DrawImage(&bmp, RectF(x, y, picture_width(p, d), d), 0, 0, static_cast<REAL>(p.width), static_cast<REAL>(p.height), UnitPixel,
+                    shadow ? &tint : nullptr);
+        return;
+    }
+    // a mouse: its body, the line between its buttons, its wheel; what's used in the dark
+    const float w = picture_width(p, d), mx = x + w * 0.08f, mw = w * 0.84f, my = y + d * 0.04f, mh = d * 0.92f;
+    GraphicsPath body;
+    rounded(body, mx, my, mw, mh, mw * 0.48f);
+    SolidBrush light(shadow ? kShadowColor : kWhite), dark(shadow ? kShadowColor : kDark);
+    g.FillPath(&light, &body);
+    if (shadow) return;
+    const float split = my + mh * 0.42f, cx = mx + mw / 2;
+    if (p.kind == DRONEMODE_PICTURE_MOUSE_LEFT || p.kind == DRONEMODE_PICTURE_MOUSE_RIGHT) {   // the button, filled
+        Region in(&body);
+        in.Intersect(RectF(p.kind == DRONEMODE_PICTURE_MOUSE_LEFT ? mx : cx, my, mw / 2, split - my));
+        g.FillRegion(&dark, &in);
+    }
+    Pen line(kDark, d * 0.05f);
+    g.DrawLine(&line, mx, split, mx + mw, split);
+    g.DrawLine(&line, cx, my, cx, split);
+    const float ww = mw * 0.2f, wh = mh * 0.2f;
+    GraphicsPath wheel;
+    rounded(wheel, cx - ww / 2, my + mh * 0.12f, ww, wh, ww * 0.45f);
+    if (p.kind == DRONEMODE_PICTURE_MOUSE_WHEEL) g.FillPath(&dark, &wheel);
+    else {
+        g.FillPath(&light, &wheel);
+        g.DrawPath(&line, &wheel);
+    }
+    if (p.kind == DRONEMODE_PICTURE_MOUSE) {   // moved: arrows either side, below the buttons
+        const float ay = my + mh * 0.72f, a = mw * 0.13f;
+        PointF l[] = {PointF(cx - a * 2.2f, ay), PointF(cx - a * 0.9f, ay - a), PointF(cx - a * 0.9f, ay + a)};
+        PointF r[] = {PointF(cx + a * 2.2f, ay), PointF(cx + a * 0.9f, ay - a), PointF(cx + a * 0.9f, ay + a)};
+        g.FillPolygon(&dark, l, 3);
+        g.FillPolygon(&dark, r, 3);
+    }
+}
+
 float words_width(Graphics& g, const Words& w, const std::wstring& t) {
     if (font_has(t)) return font_width(t, w.size);
     Font font(&w.family, w.size, w.bold ? FontStyleBold : FontStyleRegular, UnitPixel);
@@ -351,7 +408,7 @@ void draw_radio(Graphics& g, const FontFamily& family, float w, float h, float s
 
 // The window into a w x h premultiplied picture, scaled by `s`: the button help if `help`, the
 // radio's banner at `radio`'s opacity.
-void draw(uint32_t* pixels, int w, int h, float s, bool help, float radio) {
+void draw(uint32_t* pixels, int w, int h, float s, bool help, float radio, bool keys) {
     std::memset(pixels, 0, static_cast<size_t>(w) * h * 4);
     Bitmap bmp(w, h, w * 4, PixelFormat32bppPARGB, reinterpret_cast<BYTE*>(pixels));
     Graphics g(&bmp);
@@ -378,8 +435,17 @@ void draw(uint32_t* pixels, int w, int h, float s, bool help, float radio) {
 
     const float d = kIcon * s, top = h - (kBottom + kIcon) * s, mid = top + d / 2, off = kShadow * s;
     float x = kLeft * s;
-    for (const Item& item : kItems) {
-        for (int i = 0; i < item.count; ++i) {
+    const DroneModeHelpKeys* provider = keys ? g_keys.load() : nullptr;
+    for (int n = 0; n < kItemCount; ++n) {
+        const Item& item = kItems[n];
+        DroneModePicture pics[4] = {};
+        const int count = provider ? (std::min)((std::max)(provider->pictures(n, pics, 4), 0), 4) : 0;
+        for (int i = 0; i < count; ++i) {   // the keyboard's
+            picture(g, pics[i], x + off, top + off, d, true);
+            picture(g, pics[i], x, top, d, false);
+            x += picture_width(pics[i], d) + (i + 1 < count ? 4 * s : 0);
+        }
+        for (int i = 0; i < item.count && !count; ++i) {   // or the pad's
             glyph(g, item.glyphs[i], x + off, top + off, d, true);
             glyph(g, item.glyphs[i], x, top, d, false);
             x += d * glyph_width(item.glyphs[i]) + (i + 1 < item.count ? 4 * s : 0);
@@ -422,6 +488,7 @@ HWND game_window() {
 
 void tick() {
     static int drawn_w = 0, drawn_h = 0, drawn_lang = -3, drawn_radio = -1, drawn_what = -1;   // what's drawn
+    static uint32_t drawn_keys = ~0u;
     HWND game    = game_window();
     HWND front   = GetForegroundWindow();
     DWORD pid    = 0;
@@ -441,7 +508,10 @@ void tick() {
     ClientToScreen(game, &at);
     // what: the help, and the radio's opacity in 16 steps (redrawn as it fades)
     const int lang = lang_index(), version = g_radio_version.load(), what = (help ? 1 : 0) | static_cast<int>(radio * 16 + 0.5f) << 1;
-    if (w != drawn_w || h != drawn_h || lang != drawn_lang || version != drawn_radio || what != drawn_what || !IsWindowVisible(g_window)) {
+    const DroneModeHelpKeys* provider = g_keys.load();
+    const uint32_t keys = provider && help ? provider->shown() : 0;   // the keyboard's pictures, and which
+    if (w != drawn_w || h != drawn_h || lang != drawn_lang || version != drawn_radio || what != drawn_what || keys != drawn_keys ||
+        !IsWindowVisible(g_window)) {
         HDC screen = GetDC(nullptr);
         HDC mem    = CreateCompatibleDC(screen);
         BITMAPINFO bi{};
@@ -454,14 +524,14 @@ void tick() {
         void* bits                 = nullptr;
         if (HBITMAP dib = CreateDIBSection(mem, &bi, DIB_RGB_COLORS, &bits, nullptr, 0)) {
             HGDIOBJ old = SelectObject(mem, dib);
-            draw(static_cast<uint32_t*>(bits), w, h, s, help, radio);
+            draw(static_cast<uint32_t*>(bits), w, h, s, help, radio, keys != 0);
             POINT from{0, 0};
             SIZE size{w, h};
             BLENDFUNCTION blend{AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
             UpdateLayeredWindow(g_window, screen, &at, &size, mem, &from, 0, &blend, ULW_ALPHA);
             SelectObject(mem, old);
             DeleteObject(dib);
-            drawn_w = w, drawn_h = h, drawn_lang = lang, drawn_radio = version, drawn_what = what;
+            drawn_w = w, drawn_h = h, drawn_lang = lang, drawn_radio = version, drawn_what = what, drawn_keys = keys;
         }
         DeleteDC(mem);
         ReleaseDC(nullptr, screen);
@@ -516,6 +586,8 @@ void helpbar_show(bool flying, bool help) {
     g_shown = flying;
     g_help  = help;
 }
+
+void helpbar_keys(const DroneModeHelpKeys* keys) { g_keys = keys && keys->size >= sizeof(DroneModeHelpKeys) ? keys : nullptr; }
 
 void helpbar_radio(const char* station, const char* track, const char* artist) {
     const bool off = !std::strcmp(station, "StationOff");   // the game's name for the radio off

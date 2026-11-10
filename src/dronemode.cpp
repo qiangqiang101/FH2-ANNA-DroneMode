@@ -8,6 +8,9 @@
 //   D-pad left/right  the game's radio: the station before / after
 //   View           the button help off / on         B or Start  the drone's over
 //
+// A keyboard and mouse mod (FH2Mouse) adds its keys and mouse through the drone's interface
+// (include/dronemode.h): asked once a frame while it flies, on top of the pad.
+//
 // The game's HUD is hidden while it flies; the button help (helpbar.cpp) shows along the bottom.
 // The car brakes to a stop and stays put, unless FH2 ANNA's autodrive (the AI) is driving it:
 // then it drives on, and the drone's carried along with it.
@@ -67,6 +70,7 @@
 //  - The UI draws through Application::Render's wait (0x1140ED0), draw (0x15B51A0) and present
 //    (0x15B5110); with the HUD off they let go of what they're handed and draw nothing (as FH2
 //    ANNA's cinematic camera does; the two hooks chain).
+#include "dronemode.h"
 #include "fh2anna.h"
 #include "fh2mod.h"
 #include "helpbar.h"
@@ -225,6 +229,7 @@ std::atomic<bool> g_invert{false};      // the Mods page's "Invert look"
 std::atomic<bool> g_collide{true};      // and its "Collide with the world"
 std::atomic<int> g_stations{0};         // D-pad left / right: stations to move (+ on, - back), for the input update
 bool g_radio_ok = false;                // the radio's code as known
+std::atomic<DroneModeInputFn> g_more_input{nullptr};   // a keyboard and mouse mod's (dronemode.h)
 std::wstring g_ini;
 
 // ---- the camera director ----------------------------------------------------------------------
@@ -358,6 +363,16 @@ float axis(int16_t v) {
 float trigger(uint8_t v) { return v > 30 ? (v - 30) / 225.0f : 0.0f; }
 float clampf(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v; }
 
+// A keyboard and mouse mod's input (dronemode.h), or none; what isn't a number is none.
+void more_input(DroneModeInput* in, float dt) {
+    *in      = {};
+    in->size = sizeof *in;
+    if (DroneModeInputFn fn = g_more_input.load()) fn(in, dt);
+    float* v[] = {&in->forward, &in->right, &in->up, &in->yaw, &in->pitch, &in->zoom};
+    for (float* x : v)
+        if (!std::isfinite(*x)) *x = 0;
+}
+
 // ---- flying (the camera update's thread) ------------------------------------------------------
 struct Fly {
     double pos[3]     = {};
@@ -470,6 +485,8 @@ void begin(void* camera) {
     Pad p;
     read_pad(&p);
     f.buttons = p.buttons;   // what's held now isn't a press
+    DroneModeInput more;
+    more_input(&more, 0);    // nor what was pressed before
     g_zoom    = 1;
     g_help_off = false;
     g_written = false;
@@ -508,15 +525,17 @@ void frame(void* camera, float dt) {
     read_pad(&p);
     const uint16_t press = p.buttons & ~f.buttons;
     f.buttons            = p.buttons;
-    if (press & (kB | kStart)) {
+    DroneModeInput more;   // the keyboard's and mouse's
+    more_input(&more, dt);
+    if ((press & (kB | kStart)) || (more.pressed & DRONEMODE_PRESS_LEAVE)) {
         end();
         return;
     }
-    if (press & kView) g_help_off = !g_help_off.load();
-    if (press & kY) to_car(f.yaw);
-    if (press & kA) f.locked = !f.locked;
-    if (press & kPadRight) ++g_stations;
-    if (press & kPadLeft) --g_stations;
+    if ((press & kView) || (more.pressed & DRONEMODE_PRESS_HELP)) g_help_off = !g_help_off.load();
+    if ((press & kY) || (more.pressed & DRONEMODE_PRESS_TO_CAR)) to_car(f.yaw);
+    if ((press & kA) || (more.pressed & DRONEMODE_PRESS_LOOK_AT_CAR)) f.locked = !f.locked;
+    if ((press & kPadRight) || (more.pressed & DRONEMODE_PRESS_RADIO_NEXT)) ++g_stations;
+    if ((press & kPadLeft) || (more.pressed & DRONEMODE_PRESS_RADIO_PREV)) --g_stations;
     // the car: autodrive's (it's carried along with it), or braked
     void* target = camera_car(camera);
     alignas(16) float car_v[4];
@@ -525,6 +544,7 @@ void frame(void* camera, float dt) {
     // zoom: the d-pad, held
     if (p.buttons & kPadUp) f.zoom_target *= std::exp(dt * 1.5f);
     if (p.buttons & kPadDown) f.zoom_target /= std::exp(dt * 1.5f);
+    f.zoom_target *= std::exp(clampf(more.zoom, -2, 2));
     f.zoom_target = clampf(f.zoom_target, 1, kMaxZoom);
     f.zoom += (f.zoom_target - f.zoom) * clampf(dt * 8, 0, 1);
     g_zoom = f.zoom;
@@ -534,7 +554,8 @@ void frame(void* camera, float dt) {
     const float up   = g_invert.load() ? -axis(p.ry) : axis(p.ry);
     f.yaw_rate += (axis(p.rx) * kYawRate / f.zoom - f.yaw_rate) * look;
     f.pitch_rate += (up * kPitchRate / f.zoom - f.pitch_rate) * look;
-    if (f.locked && (axis(p.rx) != 0 || axis(p.ry) != 0)) f.locked = false;   // looking round: the lock's off
+    const bool mouse = more.yaw != 0 || more.pitch != 0;
+    if (f.locked && (axis(p.rx) != 0 || axis(p.ry) != 0 || mouse)) f.locked = false;   // looking round: the lock's off
     const double to[3] = {f.anchor[0] - f.pos[0], f.anchor[1] - f.pos[1], f.anchor[2] - f.pos[2]};
     const double flat  = std::sqrt(to[0] * to[0] + to[2] * to[2]);
     if (f.locked && flat + std::fabs(to[1]) > 1) {   // turned to the car, easing (not right on top of it)
@@ -544,8 +565,10 @@ void frame(void* camera, float dt) {
         f.pitch          = clampf(f.pitch + (pitch - f.pitch) * turn, -kMaxPitch, kMaxPitch);
         f.yaw_rate = f.pitch_rate = 0;
     } else {
-        f.yaw   = wrap(f.yaw + f.yaw_rate * dt);
-        f.pitch = clampf(f.pitch + f.pitch_rate * dt, -kMaxPitch, kMaxPitch);
+        // the mouse's turn is as far as it moved (slower zoomed in, as the stick's)
+        const float mouse_pitch = (g_invert.load() ? -more.pitch : more.pitch) / f.zoom;
+        f.yaw   = wrap(f.yaw + f.yaw_rate * dt + more.yaw / f.zoom);
+        f.pitch = clampf(f.pitch + f.pitch_rate * dt + mouse_pitch, -kMaxPitch, kMaxPitch);
     }
 
     // flying: where it looks, sideways, and straight up or down; it eases in and out
@@ -553,8 +576,9 @@ void frame(void* camera, float dt) {
     const float fwd[3]   = {cp * sy, sp, cp * cy};
     const float right[3] = {cy, 0, -sy};
     float speed          = kSpeed;
-    if (p.buttons & kRB) speed *= kFast;
-    const float mf = axis(p.ly), mr = axis(p.lx), mu = trigger(p.rt) - trigger(p.lt);
+    if ((p.buttons & kRB) || more.fast) speed *= kFast;
+    const float mf = clampf(axis(p.ly) + more.forward, -1, 1), mr = clampf(axis(p.lx) + more.right, -1, 1);
+    const float mu = clampf(trigger(p.rt) - trigger(p.lt) + more.up, -1, 1);
     const float ease = clampf(dt * 4, 0, 1);
     for (int i = 0; i < 3; ++i) {
         const float want = (fwd[i] * mf + right[i] * mr + (i == 1 ? mu : 0)) * speed;
@@ -1019,6 +1043,13 @@ FH2MOD_EXPORT int fh2mod_init(const FH2ModApi* api) {
     s.value       = g_collide.load() ? 1 : 0;
     s.on_change   = collide_changed;
     api->add_setting(g_mod, &s);
+    static const DroneModeApi drone_api = {
+        sizeof(DroneModeApi),
+        [] { return g_hidden.load() ? 1 : 0; },   // flying, and not under the pause or a menu
+        [](DroneModeInputFn fn) { g_more_input = fn; },
+        [](const DroneModeHelpKeys* keys) { dronemode::helpbar_keys(keys); },
+    };
+    api->publish_interface(g_mod, DRONEMODE_INTERFACE, 1, &drone_api);   // for a keyboard and mouse mod
     if (HANDLE t = CreateThread(nullptr, 0, start_thread, nullptr, 0, nullptr)) CloseHandle(t);
     return 0;
 }

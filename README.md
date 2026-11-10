@@ -21,6 +21,8 @@ Tap D-pad down to open ANNA, then choose **Drone Mode**. The camera rises behind
 | View | Hide / show the button help |
 | B or Start | Leave the drone |
 
+With [FH2 Mouse & Keyboard](https://github.com/qiangqiang101/FH2MouseKeyboard) installed, the keyboard and mouse fly it too: the mouse looks around, W A S D fly, Q / E go down / up, Left Shift goes faster, the wheel zooms, R is back to the car, F or a left click looks at the car, Tab hides the help, , / . change the station, and Esc or a right click leaves. While you play with the keyboard, the button help shows those keys and the mouse instead of the controller's buttons; press a button on the controller and they come back. FH2Mouse's Keyboard & Mouse page changes the keys. It needs FH2 Mouse & Keyboard 1.5.0 or later. Another mod can do the same through `include/dronemode.h`.
+
 The HUD hides while you fly, and the buttons show along the bottom of the screen, as in photo mode, with the game's own button pictures (read from your game's files when the drone starts). When the drone starts, the car brakes hard to a stop (about 2.5 g) and stays put. With FH2 ANNA's Auto Drive on, the car drives on instead, and the drone moves along with it so you keep up. The drone stays within 400 m of the car. Drone Mode is greyed out when it can't start, for example during Auto Drive's cinematic shots or while a menu is open.
 
 The button help is a window drawn over the game's, so it shows when the game runs windowed or borderless, not in exclusive fullscreen.
