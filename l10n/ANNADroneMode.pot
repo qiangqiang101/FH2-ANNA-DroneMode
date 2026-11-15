@@ -1,0 +1,103 @@
+# ANNADroneMode: the English text to translate, from tools/l10n/extract.py. Don't edit this file: run it again.
+# Translate it into l10n/<language>.po (pl.po, pt_BR.po): docs/translating.md in the FH2 Mod Platform.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Domain: ANNADroneMode\n"
+
+#. the drone's entry in FH2 ANNA's menu
+#: src/dronemode.cpp:982 src/dronemode.cpp:984
+#, max-length:24
+msgctxt "anna.entry"
+msgid "Drone Mode"
+msgstr ""
+
+#: src/dronemode.cpp:1025
+#, max-length:450
+msgctxt "mod.description"
+msgid "Drone Mode in FH2 ANNA's menu: fly the camera away from the car on the controller."
+msgstr ""
+
+#: src/dronemode.cpp:1034
+#, max-length:30
+msgctxt "row.InvertLook.label"
+msgid "Drone: invert look"
+msgstr ""
+
+#: src/dronemode.cpp:1035
+#, max-length:450
+msgctxt "row.InvertLook.description"
+msgid "Right stick up looks down while flying the drone."
+msgstr ""
+
+#: src/dronemode.cpp:1043
+#, max-length:30
+msgctxt "row.Collide.label"
+msgid "Drone: collide with the world"
+msgstr ""
+
+#: src/dronemode.cpp:1044
+#, max-length:450
+msgctxt "row.Collide.description"
+msgid "Off: the drone flies through the ground and buildings."
+msgstr ""
+
+#. the button help along the bottom while the drone flies, as photo mode's: keep them short
+#: src/helpbar.cpp:59
+#, max-length:20
+msgctxt "help.move"
+msgid "Move"
+msgstr ""
+
+#: src/helpbar.cpp:60
+msgctxt "help.look"
+msgid "Look"
+msgstr ""
+
+#: src/helpbar.cpp:61
+msgctxt "help.down_up"
+msgid "Down / Up"
+msgstr ""
+
+#: src/helpbar.cpp:62
+msgctxt "help.faster"
+msgid "Faster"
+msgstr ""
+
+#: src/helpbar.cpp:63
+msgctxt "help.zoom"
+msgid "Zoom"
+msgstr ""
+
+#: src/helpbar.cpp:64
+msgctxt "help.radio"
+msgid "Radio"
+msgstr ""
+
+#: src/helpbar.cpp:65
+msgctxt "help.back_to_car"
+msgid "Back to Car"
+msgstr ""
+
+#: src/helpbar.cpp:66
+msgctxt "help.look_at_car"
+msgid "Look at Car"
+msgstr ""
+
+#: src/helpbar.cpp:67
+msgctxt "help.hide_ui"
+msgid "Hide UI"
+msgstr ""
+
+#: src/helpbar.cpp:68
+msgctxt "help.exit"
+msgid "Exit"
+msgstr ""
+
+#. the radio's banner with the radio off, as the game's
+#: src/helpbar.cpp:405
+#, max-length:30
+msgctxt "radio.off"
+msgid "Radio Off"
+msgstr ""

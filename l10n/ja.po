@@ -1,0 +1,72 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: ANNA Drone Mode\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgctxt "anna.entry"
+msgid "Drone Mode"
+msgstr "ドローンモード"
+
+msgctxt "help.move"
+msgid "Move"
+msgstr "移動"
+
+msgctxt "help.look"
+msgid "Look"
+msgstr "視点"
+
+msgctxt "help.down_up"
+msgid "Down / Up"
+msgstr "下降 / 上昇"
+
+msgctxt "help.faster"
+msgid "Faster"
+msgstr "高速"
+
+msgctxt "help.zoom"
+msgid "Zoom"
+msgstr "ズーム"
+
+msgctxt "help.radio"
+msgid "Radio"
+msgstr "ラジオ"
+
+msgctxt "help.back_to_car"
+msgid "Back to Car"
+msgstr "車に戻る"
+
+msgctxt "help.look_at_car"
+msgid "Look at Car"
+msgstr "車を注視"
+
+msgctxt "help.hide_ui"
+msgid "Hide UI"
+msgstr "UIを非表示"
+
+msgctxt "help.exit"
+msgid "Exit"
+msgstr "終了"
+
+msgctxt "radio.off"
+msgid "Radio Off"
+msgstr "ラジオオフ"
+
+msgctxt "row.InvertLook.label"
+msgid "Drone: invert look"
+msgstr "ドローン: 視点を反転"
+
+msgctxt "row.InvertLook.description"
+msgid "Right stick up looks down while flying the drone."
+msgstr "ドローン操作中、右スティックを上に倒すと下を向きます。"
+
+msgctxt "row.Collide.label"
+msgid "Drone: collide with the world"
+msgstr "ドローン: 地形との衝突"
+
+msgctxt "row.Collide.description"
+msgid "Off: the drone flies through the ground and buildings."
+msgstr "オフ: ドローンが地面や建物をすり抜けます。"

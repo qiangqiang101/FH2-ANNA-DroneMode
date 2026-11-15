@@ -1,0 +1,72 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: ANNA Drone Mode\n"
+"Language: zh_Hant\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgctxt "anna.entry"
+msgid "Drone Mode"
+msgstr "無人機模式"
+
+msgctxt "help.move"
+msgid "Move"
+msgstr "移動"
+
+msgctxt "help.look"
+msgid "Look"
+msgstr "視角"
+
+msgctxt "help.down_up"
+msgid "Down / Up"
+msgstr "下降 / 上升"
+
+msgctxt "help.faster"
+msgid "Faster"
+msgstr "加速"
+
+msgctxt "help.zoom"
+msgid "Zoom"
+msgstr "縮放"
+
+msgctxt "help.radio"
+msgid "Radio"
+msgstr "電台"
+
+msgctxt "help.back_to_car"
+msgid "Back to Car"
+msgstr "返回車輛"
+
+msgctxt "help.look_at_car"
+msgid "Look at Car"
+msgstr "注視車輛"
+
+msgctxt "help.hide_ui"
+msgid "Hide UI"
+msgstr "隱藏介面"
+
+msgctxt "help.exit"
+msgid "Exit"
+msgstr "離開"
+
+msgctxt "radio.off"
+msgid "Radio Off"
+msgstr "關閉電台"
+
+msgctxt "row.InvertLook.label"
+msgid "Drone: invert look"
+msgstr "無人機：反轉視角"
+
+msgctxt "row.InvertLook.description"
+msgid "Right stick up looks down while flying the drone."
+msgstr "操作無人機時，右類比搖桿向上會往下看。"
+
+msgctxt "row.Collide.label"
+msgid "Drone: collide with the world"
+msgstr "無人機：與場景碰撞"
+
+msgctxt "row.Collide.description"
+msgid "Off: the drone flies through the ground and buildings."
+msgstr "關閉：無人機會穿過地面和建築物。"

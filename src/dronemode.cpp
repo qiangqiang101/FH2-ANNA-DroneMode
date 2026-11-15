@@ -139,7 +139,7 @@ constexpr uintptr_t RVA_UI_WAIT        = 0x1140ED0;   // (renderer, surface, par
 constexpr uintptr_t RVA_UI_DRAW        = 0x15B51A0;   // (application, screen, transform)
 constexpr uintptr_t RVA_UI_PRESENT     = 0x15B5110;   // (application, transform)
 constexpr uintptr_t RVA_FREE_OBJECT    = 0x257730;
-constexpr uintptr_t RVA_RADIO_UIS      = 0x34C0F40;   // what 0x766C70 finds the radio UI in
+constexpr uintptr_t RVA_RADIO_UIS      = 0x34C0F40;   // the WorldManager pointer: 0x766C70 finds the radio UI in it
 constexpr uintptr_t RVA_GET_RADIO_UI   = 0x766C70;    // (it, shared_ptr out)
 constexpr uintptr_t RVA_CHANGE_STATION = 0x660E50;    // (radio UI, direction: 1 the next, 0 the one before)
 constexpr uintptr_t RVA_HUD_RADIO      = 0x7835B0;    // HudStatusRadioManager::OnSystemEvent (manager, event, code, payload)
@@ -978,8 +978,11 @@ void add_to_anna() {
     e.size      = sizeof e;
     e.key       = "dronemode.drone";
     e.parent    = nullptr;   // ANNA's top list
-    e.label     = dronemode::tr("Drone Mode");   // in the language seen last (the game hasn't one yet)
-    e.label_now = [](void*, const char*) { return dronemode::tr("Drone Mode"); };   // and in the game's, each time
+    // L10N(max=24): the drone's entry in FH2 ANNA's menu
+    e.label     = FH2_TR(dronemode::l10n_api(), dronemode::l10n_mod(), "anna.entry", "Drone Mode");
+    e.label_now = [](void*, const char*) {   // in the game's language now, each time ANNA asks
+        return FH2_TR(dronemode::l10n_api(), dronemode::l10n_mod(), "anna.entry", "Drone Mode");
+    };
     e.on_choose = entry_chosen;
     e.enabled   = entry_enabled;
     if (!anna->add_entry(&e)) logf("couldn't add Drone Mode to ANNA's menu");
@@ -989,7 +992,6 @@ DWORD WINAPI start_thread(LPVOID) {
     add_to_anna();   // first: an entry that can be greyed out has to be in before the HUD loads
     g_base = static_cast<uint8_t*>(g_api->wait_for_code(0xFFFFFFFFu));
     if (!g_base) return 0;
-    dronemode::lang_set_base(g_base);
     if (hook_all()) {
         dronemode::helpbar_start(g_api->game_dir, [](const char* line) { g_api->log(g_mod, line); });
         g_hooked = true;
@@ -1017,20 +1019,20 @@ FH2MOD_EXPORT int fh2mod_init(const FH2ModApi* api) {
     info.size             = sizeof info;
     info.name             = "ANNA Drone Mode";
     info.version          = DRONEMODE_VERSION;
-    info.github_repo      = "qiangqiang101/ANNA-DroneMode";
+    info.github_repo      = "qiangqiang101/FH2-ANNA-DroneMode";
     info.platform_version = FH2MOD_PLATFORM_VERSION;
     info.check_updates    = 1;
-    info.description      = "Drone Mode in FH2 ANNA's menu: fly the camera away from the car on the controller.";
+    info.description      = FH2_TR_DESCRIPTION("Drone Mode in FH2 ANNA's menu: fly the camera away from the car on the controller.");
     g_mod                 = api->register_mod(&info);
     if (!g_mod) return 1;
+    dronemode::lang_init(api, g_mod);   // the translations, straight after register_mod
     g_ini    = std::wstring(api->azimuth_dir) + L"\\fh2-mods\\ANNADroneMode.ini";
-    dronemode::lang_init(g_ini);   // the Mods page row's in the language seen last
     g_invert = GetPrivateProfileIntW(L"Drone", L"InvertLook", 0, g_ini.c_str()) != 0;
     FH2Setting s{};
     s.size        = sizeof s;
     s.key         = "InvertLook";
-    s.label       = dronemode::tr("Drone: invert look");
-    s.description = dronemode::tr("Right stick up looks down while flying the drone.");
+    s.label       = FH2_TR(api, g_mod, "row.InvertLook.label", "Drone: invert look");
+    s.description = FH2_TR(api, g_mod, "row.InvertLook.description", "Right stick up looks down while flying the drone.");
     s.value       = g_invert.load() ? 1 : 0;
     s.on_change   = invert_changed;
     api->add_setting(g_mod, &s);
@@ -1038,8 +1040,8 @@ FH2MOD_EXPORT int fh2mod_init(const FH2ModApi* api) {
     s             = FH2Setting{};
     s.size        = sizeof s;
     s.key         = "Collide";
-    s.label       = dronemode::tr("Drone: collide with the world");
-    s.description = dronemode::tr("Off: the drone flies through the ground and buildings.");
+    s.label       = FH2_TR(api, g_mod, "row.Collide.label", "Drone: collide with the world");
+    s.description = FH2_TR(api, g_mod, "row.Collide.description", "Off: the drone flies through the ground and buildings.");
     s.value       = g_collide.load() ? 1 : 0;
     s.on_change   = collide_changed;
     api->add_setting(g_mod, &s);

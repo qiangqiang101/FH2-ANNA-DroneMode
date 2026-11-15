@@ -1,0 +1,72 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: ANNA Drone Mode\n"
+"Language: pl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+msgctxt "anna.entry"
+msgid "Drone Mode"
+msgstr "Tryb drona"
+
+msgctxt "help.move"
+msgid "Move"
+msgstr "Ruch"
+
+msgctxt "help.look"
+msgid "Look"
+msgstr "Rozglądanie"
+
+msgctxt "help.down_up"
+msgid "Down / Up"
+msgstr "W dół / W górę"
+
+msgctxt "help.faster"
+msgid "Faster"
+msgstr "Szybciej"
+
+msgctxt "help.zoom"
+msgid "Zoom"
+msgstr "Przybliżenie"
+
+msgctxt "help.radio"
+msgid "Radio"
+msgstr "Radio"
+
+msgctxt "help.back_to_car"
+msgid "Back to Car"
+msgstr "Wróć do samochodu"
+
+msgctxt "help.look_at_car"
+msgid "Look at Car"
+msgstr "Patrz na samochód"
+
+msgctxt "help.hide_ui"
+msgid "Hide UI"
+msgstr "Ukryj interfejs"
+
+msgctxt "help.exit"
+msgid "Exit"
+msgstr "Wyjdź"
+
+msgctxt "radio.off"
+msgid "Radio Off"
+msgstr "Radio wyłączone"
+
+msgctxt "row.InvertLook.label"
+msgid "Drone: invert look"
+msgstr "Dron: odwróć rozglądanie"
+
+msgctxt "row.InvertLook.description"
+msgid "Right stick up looks down while flying the drone."
+msgstr "Z dronem prawa gałka w górę patrzy w dół."
+
+msgctxt "row.Collide.label"
+msgid "Drone: collide with the world"
+msgstr "Dron: kolizje z otoczeniem"
+
+msgctxt "row.Collide.description"
+msgid "Off: the drone flies through the ground and buildings."
+msgstr "Wyłączone: dron przelatuje przez ziemię i budynki."

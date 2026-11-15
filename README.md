@@ -29,11 +29,13 @@ The button help is a window drawn over the game's, so it shows when the game run
 
 ## Languages
 
-Drone Mode, the button help and the Mods page row follow the game's text language, as FH2 ANNA does: English, French, German, Italian, Spanish (Spain and Mexico), Brazilian Portuguese, Dutch, Polish, Russian, Japanese, Korean and Traditional Chinese. Czech and Hungarian stay in English, as the game does. The Mods page row, and Drone Mode while it's greyed out, follow from the next launch after a language change.
+Drone Mode, the button help, the radio banner and the settings follow the game's text language: English, French, German, Italian, Spanish (Spain and Mexico), Brazilian Portuguese, Dutch, Polish, Russian, Japanese, Korean and Traditional Chinese. Czech and Hungarian stay in English, as the game does. The translations go through the FH2 Mod Platform, so they need platform 2.9.0 or later (which the release zip ships); with an older one everything is in English.
+
+To fix or add a translation, edit or create `l10n/<language>.po` (from `l10n/ANNADroneMode.pot`). To try yours without a build, put it in `fh2-mods\lang\ANNA Drone Mode\<language>.po` and start the game: it's used instead of the built-in one. See the platform's [translating guide](https://github.com/Trinculo54/fh2-mod-platform/blob/main/docs/translating.md).
 
 ## Settings
 
-On **Pause > Settings > MODS**:
+On **Pause > MODS > YOUR MODS > ANNA Drone Mode** (Pause > Settings > MODS opens the same list):
 
 | Setting | Default | Does |
 |---|---|---|

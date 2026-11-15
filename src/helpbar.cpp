@@ -52,19 +52,20 @@ enum class Glyph { A, B, X, Y, LB, RB, LT, RT, LS, RS, DpadUpDown, View, DpadLef
 struct Item {
     Glyph glyphs[2];
     int count;
-    const char* words;   // English: tr() has it in the game's language
+    const char* (*words)();   // in the game's language
 };
 const Item kItems[] = {
-    {{Glyph::LS}, 1, "Move"},
-    {{Glyph::RS}, 1, "Look"},
-    {{Glyph::LT, Glyph::RT}, 2, "Down / Up"},
-    {{Glyph::RB}, 1, "Faster"},
-    {{Glyph::DpadUpDown}, 1, "Zoom"},
-    {{Glyph::DpadLeftRight}, 1, "Radio"},
-    {{Glyph::Y}, 1, "Back to Car"},
-    {{Glyph::A}, 1, "Look at Car"},
-    {{Glyph::View}, 1, "Hide UI"},
-    {{Glyph::B}, 1, "Exit"},
+    // L10N(max=20): the button help along the bottom while the drone flies, as photo mode's: keep them short
+    {{Glyph::LS}, 1, [] { return FH2_TR(l10n_api(), l10n_mod(), "help.move", "Move"); }},
+    {{Glyph::RS}, 1, [] { return FH2_TR(l10n_api(), l10n_mod(), "help.look", "Look"); }},
+    {{Glyph::LT, Glyph::RT}, 2, [] { return FH2_TR(l10n_api(), l10n_mod(), "help.down_up", "Down / Up"); }},
+    {{Glyph::RB}, 1, [] { return FH2_TR(l10n_api(), l10n_mod(), "help.faster", "Faster"); }},
+    {{Glyph::DpadUpDown}, 1, [] { return FH2_TR(l10n_api(), l10n_mod(), "help.zoom", "Zoom"); }},
+    {{Glyph::DpadLeftRight}, 1, [] { return FH2_TR(l10n_api(), l10n_mod(), "help.radio", "Radio"); }},
+    {{Glyph::Y}, 1, [] { return FH2_TR(l10n_api(), l10n_mod(), "help.back_to_car", "Back to Car"); }},
+    {{Glyph::A}, 1, [] { return FH2_TR(l10n_api(), l10n_mod(), "help.look_at_car", "Look at Car"); }},
+    {{Glyph::View}, 1, [] { return FH2_TR(l10n_api(), l10n_mod(), "help.hide_ui", "Hide UI"); }},
+    {{Glyph::B}, 1, [] { return FH2_TR(l10n_api(), l10n_mod(), "help.exit", "Exit"); }},
 };
 constexpr int kItemCount = sizeof kItems / sizeof kItems[0];
 static_assert(kItemCount == DRONEMODE_HELP_COUNT, "the items are dronemode.h's DRONEMODE_HELP_*");
@@ -400,7 +401,8 @@ void draw_radio(Graphics& g, const FontFamily& family, float w, float h, float s
     float y = bottom;
     if (!artist.empty()) boxed(artist, kWhite, y);
     y -= row + 6 * s;   // the game keeps the artist's place without one (Hidden, not Collapsed)
-    boxed(track.empty() ? wide(tr("Radio Off")) : track, Color(255, 0xFF, 0xFF, 0x4B), y);
+    // L10N(max=30): the radio's banner with the radio off, as the game's
+    boxed(track.empty() ? wide(FH2_TR(l10n_api(), l10n_mod(), "radio.off", "Radio Off")) : track, Color(255, 0xFF, 0xFF, 0x4B), y);
     y -= row + 12 * s;
     // the station, where the game has its logo (96 high): its name, at the right, along the bottom
     if (!station.empty()) draw_words(g, name, station, right - words_width(g, name, station), y - 12 * s, fade(kWhite), shadow, off);
@@ -452,7 +454,7 @@ void draw(uint32_t* pixels, int w, int h, float s, bool help, float radio, bool 
         }
         x += kIconGap * s;
         RectF box;
-        const std::wstring text = wide(tr(item.words));
+        const std::wstring text = wide(item.words());
         g.MeasureString(text.c_str(), -1, &font, PointF(0, 0), &f, &box);
         g.DrawString(text.c_str(), -1, &font, RectF(x + off, mid - box.Height / 2 + off, box.Width + 4, box.Height), &f, &words_shadow);
         g.DrawString(text.c_str(), -1, &font, RectF(x, mid - box.Height / 2, box.Width + 4, box.Height), &f, &words);

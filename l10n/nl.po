@@ -1,0 +1,72 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: ANNA Drone Mode\n"
+"Language: nl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgctxt "anna.entry"
+msgid "Drone Mode"
+msgstr "Dronemodus"
+
+msgctxt "help.move"
+msgid "Move"
+msgstr "Bewegen"
+
+msgctxt "help.look"
+msgid "Look"
+msgstr "Rondkijken"
+
+msgctxt "help.down_up"
+msgid "Down / Up"
+msgstr "Omlaag / Omhoog"
+
+msgctxt "help.faster"
+msgid "Faster"
+msgstr "Sneller"
+
+msgctxt "help.zoom"
+msgid "Zoom"
+msgstr "Zoomen"
+
+msgctxt "help.radio"
+msgid "Radio"
+msgstr "Radio"
+
+msgctxt "help.back_to_car"
+msgid "Back to Car"
+msgstr "Terug naar auto"
+
+msgctxt "help.look_at_car"
+msgid "Look at Car"
+msgstr "Kijk naar auto"
+
+msgctxt "help.hide_ui"
+msgid "Hide UI"
+msgstr "UI verbergen"
+
+msgctxt "help.exit"
+msgid "Exit"
+msgstr "Afsluiten"
+
+msgctxt "radio.off"
+msgid "Radio Off"
+msgstr "Radio uit"
+
+msgctxt "row.InvertLook.label"
+msgid "Drone: invert look"
+msgstr "Drone: kijken omkeren"
+
+msgctxt "row.InvertLook.description"
+msgid "Right stick up looks down while flying the drone."
+msgstr "Met de drone kijkt de rechterstick omhoog naar beneden."
+
+msgctxt "row.Collide.label"
+msgid "Drone: collide with the world"
+msgstr "Drone: botsen met de wereld"
+
+msgctxt "row.Collide.description"
+msgid "Off: the drone flies through the ground and buildings."
+msgstr "Uit: de drone vliegt door de grond en gebouwen."
