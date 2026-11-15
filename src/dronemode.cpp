@@ -80,6 +80,7 @@
 
 #include <immintrin.h>
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <cmath>
@@ -339,14 +340,22 @@ bool game_focused() {
     return pid == GetCurrentProcessId();
 }
 
-// The first controller connected (nothing while the game's in the background).
+// Every controller connected, together: any's buttons, and each stick and trigger as the one
+// pushed furthest (another program's virtual pad can sit in XInput's first slot doing nothing,
+// ahead of the real one). Nothing while the game's in the background.
 void read_pad(Pad* p) {
     *p                         = {};
     XInputGetStateFn get_state = xinput();
     if (!get_state || !game_focused()) return;
-    for (DWORD i = 0; i < 4; ++i)
-        if (get_state(i, p) == 0) return;
-    *p = {};
+    auto further = [](int16_t a, int16_t b) { return (b < 0 ? -b : b) > (a < 0 ? -a : a) ? b : a; };
+    for (DWORD i = 0; i < 4; ++i) {
+        Pad one{};
+        if (get_state(i, &one) != 0) continue;
+        p->buttons |= one.buttons;
+        p->lt = (std::max)(p->lt, one.lt), p->rt = (std::max)(p->rt, one.rt);
+        p->lx = further(p->lx, one.lx), p->ly = further(p->ly, one.ly);
+        p->rx = further(p->rx, one.rx), p->ry = further(p->ry, one.ry);
+    }
 }
 
 // A stick's axis, -1 .. 1: its dead zone out, and gentle near the middle.
@@ -935,9 +944,12 @@ bool hook_all() {
     // the radio (D-pad left / right): its code as known, or the D-pad leaves it alone
     static const uint8_t kStationStart[] = {0x48, 0x8B, 0xC4, 0x57, 0x48, 0x83, 0xEC, 0x70};
     static const uint8_t kGetUiStart[]   = {0x40, 0x53, 0x48, 0x83, 0xEC, 0x30, 0x48, 0x8B, 0x49, 0x08};
-    g_radio_ok = readable(g_base + RVA_CHANGE_STATION, sizeof kStationStart) && readable(g_base + RVA_GET_RADIO_UI, sizeof kGetUiStart) &&
-                 !std::memcmp(g_base + RVA_CHANGE_STATION, kStationStart, sizeof kStationStart) &&
-                 !std::memcmp(g_base + RVA_GET_RADIO_UI, kGetUiStart, sizeof kGetUiStart);
+    // as known, or another mod's hook on it (a jmp to its detour, which goes on to the game's)
+    auto code_is = [](uintptr_t rva, const uint8_t* bytes, size_t n) {
+        const uint8_t* at = g_base + rva;
+        return readable(at, n) && (!std::memcmp(at, bytes, n) || at[0] == 0xE9 || (at[0] == 0xFF && at[1] == 0x25));
+    };
+    g_radio_ok = code_is(RVA_CHANGE_STATION, kStationStart, sizeof kStationStart) && code_is(RVA_GET_RADIO_UI, kGetUiStart, sizeof kGetUiStart);
     if (!g_radio_ok) logf("the game's radio code isn't as expected: the D-pad can't change the station from the drone");
     if (FH2Hook* h = g_api->hook_function(g_mod, "the radio's HUD (now playing)", g_base + RVA_HUD_RADIO, reinterpret_cast<void*>(&d_hud_radio),
                                           reinterpret_cast<void**>(&o_hud_radio)))
