@@ -61,10 +61,12 @@ jobs:
       - name: Stage the zip's contents
         run: |
           # Extracted into the Azimuth folder (next to azimuth.exe):
-          #   fh2-mods/ANNADroneMode.dll   this mod
+          #   fh2-mods/ANNADroneMode.dll     this mod, for Forza Horizon 2
+          #   fh2ff-mods/ANNADroneMode.dll   the same DLL, for Fast & Furious (platform 2.10.0+)
           set -e
-          mkdir -p dist/fh2-mods
+          mkdir -p dist/fh2-mods dist/fh2ff-mods
           cp build/ANNADroneMode.dll dist/fh2-mods/
+          cp build/ANNADroneMode.dll dist/fh2ff-mods/
           cp LICENSE dist/LICENSE.txt
           cp README.md dist/README.md
           (cd dist && find . -type f | sort)

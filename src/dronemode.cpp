@@ -92,13 +92,20 @@
 #include <string>
 #include <utility>
 
+#include "game.h"
+
+using dronemode::at;
+using dronemode::code_end;
+using dronemode::ff;
+
 namespace {
 
 const FH2ModApi* g_api = nullptr;
 FH2Mod* g_mod          = nullptr;
 uint8_t* g_base        = nullptr;
 
-template <class F> F game(uintptr_t rva) { return reinterpret_cast<F>(g_base + rva); }
+// The game's function at FH2's `rva`, in the running game (game.h's at()); null if Fast & Furious's isn't known.
+template <class F> F game(uintptr_t fh2) { return reinterpret_cast<F>(at(fh2)); }
 
 bool readable(const void* p, std::size_t n) {
     MEMORY_BASIC_INFORMATION mbi{};
@@ -157,7 +164,9 @@ constexpr uintptr_t RVA_TARGET_CAR_VT  = 0x2C5CE28, RVA_TARGET_PLAYER_CAR_VT = 0
 constexpr float kStoppedSpeed = 0.3f;   // metres a second: slower, it's held still
 constexpr uintptr_t CAM_POS = 0x1A0, CAM_DIR = 0x1C0;
 constexpr uintptr_t DIRECTOR_ACTIVE = 0x208, DIRECTOR_GROUPS = 0x188, DIRECTOR_GROUPS_END = 0x190;
-constexpr uintptr_t INPUTS_CURRENT = 0xAB28, INPUT_CONTEXTS = 0x38;
+// The current player's input: +0xAB28 in FH2, +0xB8A8 in Fast & Furious (each player's input is bigger there).
+uintptr_t inputs_current() { return ff<uintptr_t>(0xAB28, 0xB8A8); }
+constexpr uintptr_t INPUT_CONTEXTS = 0x38;
 constexpr int kGroupReplayShots    = 13;   // FH2 ANNA's autodrive cinematic camera
 constexpr uintptr_t kVtables[3]    = {RVA_VT_DRIVER, RVA_VT_HOOD, RVA_VT_BUMPER};
 constexpr int kSlotCount           = 5;
@@ -238,16 +247,16 @@ uintptr_t method(void* obj, unsigned slot) {
     void* vt;
     uintptr_t fn;
     if (!get(obj, &vt) || !get(static_cast<uint8_t*>(vt) + slot, &fn)) return 0;
-    return fn > reinterpret_cast<uintptr_t>(g_base) + 0x1000 && fn < reinterpret_cast<uintptr_t>(g_base) + 0x1DCC000 ? fn : 0;
+    return fn > reinterpret_cast<uintptr_t>(g_base) + 0x1000 && fn < reinterpret_cast<uintptr_t>(g_base) + code_end() ? fn : 0;
 }
 bool has_vtable(void* obj, uintptr_t rva) {
     void* vt;
-    return get(obj, &vt) && vt == g_base + rva;
+    return get(obj, &vt) && vt && vt == at(rva);
 }
 
 void* director() {
     void *mgr, *sim, *m, *views, *view;
-    if (!get(g_base + RVA_PLAYER_MANAGER, &mgr) || !get(static_cast<uint8_t*>(mgr) + 0x48, &sim) ||
+    if (!get(at(RVA_PLAYER_MANAGER), &mgr) || !get(static_cast<uint8_t*>(mgr) + 0x48, &sim) ||
         !get(static_cast<uint8_t*>(sim) + 0x98, &m) || !get(static_cast<uint8_t*>(m) + 0x2D0, &views) || !get(views, &view))
         return nullptr;
     const uintptr_t get_camera = method(view, 0x38);
@@ -290,7 +299,7 @@ bool mounted(void* camera) {
     void* vt;
     if (!get(camera, &vt)) return false;
     for (uintptr_t rva : kVtables)
-        if (vt == g_base + rva) return true;
+        if (vt && vt == at(rva)) return true;
     return false;
 }
 
@@ -419,11 +428,11 @@ void* car_target(void* target) {
     uintptr_t getter;
     for (int depth = 0; depth < 3; ++depth) {
         if (!get(target, &vt)) return nullptr;
-        if (vt != g_base + RVA_TARGET_PREDICTED_VT) break;
+        if (vt != at(RVA_TARGET_PREDICTED_VT)) break;
         if (!get(static_cast<uint8_t*>(target) + 8, &target)) return nullptr;
     }
-    if ((vt != g_base + RVA_TARGET_CAR_VT && vt != g_base + RVA_TARGET_PLAYER_CAR_VT) || !get(static_cast<uint8_t*>(vt) + 0x10, &getter) ||
-        getter != reinterpret_cast<uintptr_t>(g_base + RVA_GET_VELOCITY) || !get(static_cast<uint8_t*>(target) + 0x4BE8, &body) || !body)
+    if ((vt != at(RVA_TARGET_CAR_VT) && vt != at(RVA_TARGET_PLAYER_CAR_VT)) || !get(static_cast<uint8_t*>(vt) + 0x10, &getter) ||
+        getter != reinterpret_cast<uintptr_t>(at(RVA_GET_VELOCITY)) || !get(static_cast<uint8_t*>(target) + 0x4BE8, &body) || !body)
         return nullptr;
     return target;
 }
@@ -445,8 +454,8 @@ uint8_t* car_body(void* target) {
     void *body, *vt;
     uintptr_t get_fn, set_fn;
     if (!target || !get(static_cast<uint8_t*>(target) + 0x4BE8, &body) || !get(body, &vt) || !get(static_cast<uint8_t*>(vt) + 0x288, &get_fn) ||
-        !get(static_cast<uint8_t*>(vt) + 0x290, &set_fn) || get_fn != reinterpret_cast<uintptr_t>(g_base + RVA_BODY_GET_VELOCITY) ||
-        set_fn != reinterpret_cast<uintptr_t>(g_base + RVA_BODY_SET_VELOCITY) || !readable(static_cast<uint8_t*>(body) - BODY_VELOCITY, 16))
+        !get(static_cast<uint8_t*>(vt) + 0x290, &set_fn) || get_fn != reinterpret_cast<uintptr_t>(at(RVA_BODY_GET_VELOCITY)) ||
+        set_fn != reinterpret_cast<uintptr_t>(at(RVA_BODY_SET_VELOCITY)) || !readable(static_cast<uint8_t*>(body) - BODY_VELOCITY, 16))
         return nullptr;
     return static_cast<uint8_t*>(body);
 }
@@ -456,7 +465,7 @@ bool ai_driving(void* target) {
     uint8_t* car = target ? static_cast<uint8_t*>(target) - CAR_TARGET : nullptr;
     void* vt;
     int mode;
-    return car && get(car, &vt) && (vt == g_base + RVA_CAR_VT || vt == g_base + RVA_CAR_VT_2) && get(car + CAR_DRIVER_MODE, &mode) && mode == 0;
+    return car && get(car, &vt) && (vt == at(RVA_CAR_VT) || vt == at(RVA_CAR_VT_2)) && get(car + CAR_DRIVER_MODE, &mode) && mode == 0;
 }
 
 // The car the camera's on: slowed sideways by kBrake a second, then held still; left alone while
@@ -479,7 +488,7 @@ void brake_car(void* target, float dt) {
     const bool moving = after > kStoppedSpeed;
     const float k     = moving ? after / h : 0.0f;
     v[0] *= k, v[2] *= k;
-    reinterpret_cast<SetVelocityFn>(g_base + RVA_BODY_SET_VELOCITY)(body, v);
+    reinterpret_cast<SetVelocityFn>(at(RVA_BODY_SET_VELOCITY))(body, v);
     if (moving != g_braking.exchange(moving)) logf(moving ? "drone: braking the car (%.1f m/s)" : "drone: the car's still (held)", h);
 }
 
@@ -766,7 +775,7 @@ void restore_view() {
 // The game's radio a station on (or back), as its own D-pad left / right does.
 void change_station(bool next) {
     void* uis;
-    if (!get(g_base + RVA_RADIO_UIS, &uis) || !uis) return;
+    if (!get(at(RVA_RADIO_UIS), &uis) || !uis) return;
     struct {
         void* ui;
         uint8_t* count;   // std::shared_ptr's count: uses at +8, weak at +0xC; vtable [0] destroy, [1] delete
@@ -818,8 +827,8 @@ uintptr_t d_input_update(void* inputs, float dt) {
     const uintptr_t r  = o_input_update(inputs, dt);
     static bool failed = false;
     if (failed) return r;
-    uint8_t* all   = *reinterpret_cast<uint8_t**>(g_base + RVA_INPUTS);
-    uint8_t* input = all ? *reinterpret_cast<uint8_t**>(all + INPUTS_CURRENT) : nullptr;
+    uint8_t* all   = *reinterpret_cast<uint8_t**>(at(RVA_INPUTS));
+    uint8_t* input = all ? *reinterpret_cast<uint8_t**>(all + inputs_current()) : nullptr;
     if (!tick_guarded(input)) {
         failed = true;
         g_on   = false;
@@ -915,7 +924,7 @@ bool hook_all() {
     };
     FH2Hook* made[4] = {};
     for (int i = 0; i < 4; ++i)
-        if (!(made[i] = g_api->hook_function(g_mod, camera[i].name, g_base + camera[i].rva, camera[i].detour, camera[i].out))) {
+        if (!(made[i] = g_api->hook_function(g_mod, camera[i].name, at(camera[i].rva), camera[i].detour, camera[i].out))) {
             logf("the game's camera or input code isn't as expected: no drone");
             return false;
         }
@@ -924,7 +933,8 @@ bool hook_all() {
     for (int v = 0; v < 3; ++v)
         for (int s = 0; s < kSlotCount; ++s) {
             const int i = v * kSlotCount + s;
-            void** slot = reinterpret_cast<void**>(g_base + kVtables[v] + kSlots[s]);
+            if (!at(kVtables[v])) continue;   // not known in Fast & Furious
+            void** slot = reinterpret_cast<void**>(at(kVtables[v]) + kSlots[s]);
             if (FH2Hook* h = g_api->hook_pointer(g_mod, "the cockpit cameras' car drawing", slot, reinterpret_cast<void*>(kSlotDetours[i]),
                                                  reinterpret_cast<void**>(&o_slot[i]))) {
                 g_api->enable_hooks(g_mod, h), ++slots;
@@ -934,7 +944,7 @@ bool hook_all() {
             if (take_foreign_slot(i, *slot)) ++slots;
         }
     // the world's collision, for "collide with the world" off: without it the drone just collides
-    if (FH2Hook* h = g_api->hook_function(g_mod, "the cockpit cameras' collision", g_base + RVA_MOUNTED_COLLIDE, reinterpret_cast<void*>(&d_collide),
+    if (FH2Hook* h = g_api->hook_function(g_mod, "the cockpit cameras' collision", at(RVA_MOUNTED_COLLIDE), reinterpret_cast<void*>(&d_collide),
                                           reinterpret_cast<void**>(&o_collide)))
         g_api->enable_hooks(g_mod, h);
     else
@@ -946,12 +956,12 @@ bool hook_all() {
     static const uint8_t kGetUiStart[]   = {0x40, 0x53, 0x48, 0x83, 0xEC, 0x30, 0x48, 0x8B, 0x49, 0x08};
     // as known, or another mod's hook on it (a jmp to its detour, which goes on to the game's)
     auto code_is = [](uintptr_t rva, const uint8_t* bytes, size_t n) {
-        const uint8_t* at = g_base + rva;
-        return readable(at, n) && (!std::memcmp(at, bytes, n) || at[0] == 0xE9 || (at[0] == 0xFF && at[1] == 0x25));
+        const uint8_t* code = at(rva);
+        return code && readable(code, n) && (!std::memcmp(code, bytes, n) || code[0] == 0xE9 || (code[0] == 0xFF && code[1] == 0x25));
     };
     g_radio_ok = code_is(RVA_CHANGE_STATION, kStationStart, sizeof kStationStart) && code_is(RVA_GET_RADIO_UI, kGetUiStart, sizeof kGetUiStart);
     if (!g_radio_ok) logf("the game's radio code isn't as expected: the D-pad can't change the station from the drone");
-    if (FH2Hook* h = g_api->hook_function(g_mod, "the radio's HUD (now playing)", g_base + RVA_HUD_RADIO, reinterpret_cast<void*>(&d_hud_radio),
+    if (FH2Hook* h = g_api->hook_function(g_mod, "the radio's HUD (now playing)", at(RVA_HUD_RADIO), reinterpret_cast<void*>(&d_hud_radio),
                                           reinterpret_cast<void**>(&o_hud_radio)))
         g_api->enable_hooks(g_mod, h);
     else
@@ -965,7 +975,7 @@ bool hook_all() {
     FH2Hook* ui_made[3] = {};
     bool ui_ok          = true;
     for (int i = 0; i < 3 && ui_ok; ++i)
-        ui_ok = (ui_made[i] = g_api->hook_function(g_mod, ui[i].name, g_base + ui[i].rva, ui[i].detour, ui[i].out)) != nullptr;
+        ui_ok = (ui_made[i] = g_api->hook_function(g_mod, ui[i].name, at(ui[i].rva), ui[i].detour, ui[i].out)) != nullptr;
     if (ui_ok)
         for (FH2Hook* h : ui_made) g_api->enable_hooks(g_mod, h);
     else
@@ -1004,6 +1014,7 @@ DWORD WINAPI start_thread(LPVOID) {
     add_to_anna();   // first: an entry that can be greyed out has to be in before the HUD loads
     g_base = static_cast<uint8_t*>(g_api->wait_for_code(0xFFFFFFFFu));
     if (!g_base) return 0;
+    dronemode::set_game_base(g_base);
     if (hook_all()) {
         dronemode::helpbar_start(g_api->game_dir, [](const char* line) { g_api->log(g_mod, line); });
         g_hooked = true;
@@ -1027,6 +1038,11 @@ void collide_changed(void*, const char*, int value) {
 FH2MOD_EXPORT int fh2mod_init(const FH2ModApi* api) {
     if (api->api_version < 4) return 1;
     g_api = api;
+#ifdef FH2MOD_GAME_FF
+    // Which game (API 14). Asking also tells the platform Drone Mode knows: in Fast & Furious it refuses the hooks
+    // of a mod that never asked, as one made for FH2's addresses.
+    dronemode::g_ff = api->api_version >= 14 && api->game() == FH2MOD_GAME_FF;
+#endif
     FH2ModInfo info{};
     info.size             = sizeof info;
     info.name             = "ANNA Drone Mode";
@@ -1038,7 +1054,7 @@ FH2MOD_EXPORT int fh2mod_init(const FH2ModApi* api) {
     g_mod                 = api->register_mod(&info);
     if (!g_mod) return 1;
     dronemode::lang_init(api, g_mod);   // the translations, straight after register_mod
-    g_ini    = std::wstring(api->azimuth_dir) + L"\\fh2-mods\\ANNADroneMode.ini";
+    g_ini    = dronemode::mods_dir(api->azimuth_dir) + L"\\ANNADroneMode.ini";
     g_invert = GetPrivateProfileIntW(L"Drone", L"InvertLook", 0, g_ini.c_str()) != 0;
     FH2Setting s{};
     s.size        = sizeof s;

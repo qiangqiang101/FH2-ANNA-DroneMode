@@ -22,6 +22,7 @@
 // in over half a second and goes after four (as the game's storyboard). Its words are in the
 // game's HUD font (gamefont.cpp), or, with letters that font hasn't, the language's.
 #include "helpbar.h"
+#include "game.h"
 #include "gamefont.h"
 #include "gameicons.h"
 #include "lang.h"
@@ -402,7 +403,9 @@ void draw_radio(Graphics& g, const FontFamily& family, float w, float h, float s
     if (!artist.empty()) boxed(artist, kWhite, y);
     y -= row + 6 * s;   // the game keeps the artist's place without one (Hidden, not Collapsed)
     // L10N(max=30): the radio's banner with the radio off, as the game's
-    boxed(track.empty() ? wide(FH2_TR(l10n_api(), l10n_mod(), "radio.off", "Radio Off")) : track, Color(255, 0xFF, 0xFF, 0x4B), y);
+    // the song in the HUD's colour: FH2's yellow, Fast & Furious's blue (its Global_Colors.xaml's A_Color_HUD_AlternateText)
+    boxed(track.empty() ? wide(FH2_TR(l10n_api(), l10n_mod(), "radio.off", "Radio Off")) : track,
+          g_ff ? Color(255, 0x2D, 0xB2, 0xFF) : Color(255, 0xFF, 0xFF, 0x4B), y);
     y -= row + 12 * s;
     // the station, where the game has its logo (96 high): its name, at the right, along the bottom
     if (!station.empty()) draw_words(g, name, station, right - words_width(g, name, station), y - 12 * s, fade(kWhite), shadow, off);
