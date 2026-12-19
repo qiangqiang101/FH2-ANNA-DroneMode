@@ -1039,9 +1039,9 @@ FH2MOD_EXPORT int fh2mod_init(const FH2ModApi* api) {
     if (api->api_version < 4) return 1;
     g_api = api;
 #ifdef FH2MOD_GAME_FF
-    // Which game (API 13). Asking also tells the platform Drone Mode knows: in Fast & Furious it refuses the hooks
+    // Which game (API 14). Asking also tells the platform Drone Mode knows: in Fast & Furious it refuses the hooks
     // of a mod that never asked, as one made for FH2's addresses.
-    dronemode::g_ff = api->api_version >= 13 && api->game() == FH2MOD_GAME_FF;
+    dronemode::g_ff = api->api_version >= 14 && api->game() == FH2MOD_GAME_FF;
 #endif
     FH2ModInfo info{};
     info.size             = sizeof info;

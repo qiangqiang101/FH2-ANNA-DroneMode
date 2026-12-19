@@ -1,5 +1,5 @@
 // Which game runs: Forza Horizon 2 (the 24 Nov 2015 exe Drone Mode was made for) or Forza Horizon 2 Presents Fast &
-// Furious (the 27 Jul 2015 exe, platform 2.10.0, API 13). Fast & Furious is a build of the same game, so Drone Mode's code
+// Furious (the 27 Jul 2015 exe, platform 2.10.0, API 14). Fast & Furious is a build of the same game, so Drone Mode's code
 // is there too, at other offsets (ff_offsets.inc), and a few of its objects are laid out differently (picked with ff()).
 //
 // Drone Mode's offsets stay FH2's in the sources: at(rva) / game<F>(rva) give the running game's place for one, or null
